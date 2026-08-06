@@ -6,14 +6,14 @@ on:
       - "*.bat"
       - "bin/**"
       - "lists/**"
-      - "utils/validate-strategies.ps1"
+      - ".github/scripts/validate-strategies.ps1"
       - ".github/workflows/validate-strategies.yml"
   pull_request:
     paths:
       - "*.bat"
       - "bin/**"
       - "lists/**"
-      - "utils/validate-strategies.ps1"
+      - ".github/scripts/validate-strategies.ps1"
       - ".github/workflows/validate-strategies.yml"
   workflow_dispatch:
 
@@ -31,4 +31,4 @@ jobs:
 
       - name: Validate strategy structure and references
         shell: pwsh
-        run: ./utils/validate-strategies.ps1
+        run: ./.github/scripts/validate-strategies.ps1
