@@ -58,6 +58,13 @@ $requiredInitialization = @(
     "call service.bat load_user_lists"
 )
 
+# These files are intentionally not tracked. service.bat creates them on first run.
+$runtimeGeneratedReferences = @{
+    "LISTS|ipset-exclude-user.txt" = $true
+    "LISTS|list-exclude-user.txt" = $true
+    "LISTS|list-general-user.txt" = $true
+}
+
 $referencePattern = [regex]'%(?<scope>BIN|LISTS)%(?<path>[^"\s\^&|<>]+)'
 
 foreach ($strategyFile in $strategyFiles) {
@@ -125,6 +132,10 @@ foreach ($strategyFile in $strategyFiles) {
         }
         $seenReferences[$referenceKey] = $true
         $checkedReferences++
+
+        if ($runtimeGeneratedReferences.ContainsKey($referenceKey)) {
+            continue
+        }
 
         $baseDirectory = if ($scope -eq "BIN") { "bin" } else { "lists" }
         $relativeReferencedPath = Join-Path $baseDirectory $referencedPath
