@@ -991,28 +991,56 @@ chcp 437 > nul
 cls
 
 set "listFile=%~dp0lists\ipset-all.txt"
+set "tempFile=%listFile%.tmp"
 set "url=https://raw.githubusercontent.com/Flowseal/zapret-discord-youtube/refs/heads/main/.service/ipset-service.txt"
+
+if exist "%tempFile%" del /f /q "%tempFile%"
 
 echo Updating ipset-all...
 
 if exist "%SystemRoot%\System32\curl.exe" (
     curl --version | find "libcurl/7"
     if !errorlevel!==0 (
-        curl --ssl-no-revoke -L -o "%listFile%" "%url%"
+        curl --fail --ssl-no-revoke -L -o "%tempFile%" "%url%"
     ) else (
-        curl --ssl-revoke-best-effort -L -o "%listFile%" "%url%"
+        curl --fail --ssl-revoke-best-effort -L -o "%tempFile%" "%url%"
     )
 ) else (
     powershell -NoProfile -Command ^
+        "$ErrorActionPreference = 'Stop';" ^
         "$url = '%url%';" ^
-        "$out = '%listFile%';" ^
+        "$out = '%tempFile%';" ^
         "$dir = Split-Path -Parent $out;" ^
         "if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null };" ^
         "$res = Invoke-WebRequest -Uri $url -TimeoutSec 10 -UseBasicParsing;" ^
         "if ($res.StatusCode -eq 200) { $res.Content | Out-File -FilePath $out -Encoding UTF8 } else { exit 1 }"
 )
 
-echo Finished
+set "downloadError=!errorlevel!"
+set "downloadFailed=0"
+if not "!downloadError!"=="0" set "downloadFailed=1"
+if not exist "%tempFile%" (
+    set "downloadFailed=1"
+) else (
+    for %%A in ("%tempFile%") do if %%~zA EQU 0 set "downloadFailed=1"
+)
+
+if "!downloadFailed!"=="1" (
+    if exist "%tempFile%" del /f /q "%tempFile%"
+    call :PrintRed "Failed to update ipset-all"
+    pause
+    goto menu
+)
+
+move /y "%tempFile%" "%listFile%" >nul
+if !errorlevel! neq 0 (
+    if exist "%tempFile%" del /f /q "%tempFile%"
+    call :PrintRed "Failed to replace ipset-all"
+    pause
+    goto menu
+)
+
+call :PrintGreen "Finished"
 
 pause
 goto menu
